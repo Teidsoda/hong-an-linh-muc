@@ -63,6 +63,19 @@ img {
 }
 
 /* ==========================================================
+   HIỆU ỨNG HẠT ÁNH SÁNG VÀNG (GOLDEN LIGHT PARTICLES)
+   Đặt bên trong Slide 4: trên ảnh nền, dưới nội dung & modal
+   ========================================================== */
+#goldenParticles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ==========================================================
    PAGE VIEWPORT & TRACK (CHUYỂN GIỮA KHU VỰC 1 ↔ SLIDE 4)
    ========================================================== */
 .page-viewport {
@@ -550,25 +563,64 @@ img {
 }
 
 /* ==========================================================
-   KHU VỰC 2: SLIDE 4 — LỜI CHÚC TỪ CỘNG ĐOÀN (TOÀN MÀN HÌNH)
+   KHU VỰC 2: SLIDE 4 — TẤT CẢ LÀ HỒNG ÂN (BỐ CỤC CHIA ĐÔI)
+   Ảnh nền Chúa Chiên Lành bên trái hòa tan sang nền kem bên phải
    ========================================================== */
 .slide-wishes {
   position: relative;
   width: 100%;
   height: 100vh;
   height: 100dvh;
-  background: linear-gradient(180deg, #FDF8EC 0%, #F5E5BF 100%);
+  background: linear-gradient(135deg, #FAF1DB 0%, #F5E5C0 100%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.wishes-slide-inner {
-  width: 92%;
-  max-width: 1240px;
+.slide4-bg-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 56%;
   height: 100%;
-  margin: 0 auto;
-  padding: 50px 28px 20px;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0.6) 72%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0.6) 72%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* Lật ngang để hình Chúa & chiên con nằm tự nhiên bên trái */
+.slide4-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% center;
+  transform: scaleX(-1);
+}
+
+.slide4-cream-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(250, 241, 219, 0) 0%,
+    rgba(250, 241, 219, 0.08) 36%,
+    rgba(250, 241, 219, 0.68) 54%,
+    rgba(245, 229, 192, 0.90) 100%
+  );
+}
+
+.wishes-slide-inner {
+  position: relative;
+  z-index: 3;
+  width: 58%;
+  max-width: 820px;
+  height: 100%;
+  margin: 0 46px 0 auto;
+  padding: 52px 16px 28px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -577,15 +629,63 @@ img {
 .wishes-header {
   flex-shrink: 0;
   text-align: center;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 
-.wishes-header .gold-divider {
-  margin-bottom: 10px;
+.wishes-ornament-top,
+.wishes-divider-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--gold);
+}
+
+.wishes-ornament-top {
+  margin-bottom: 8px;
+}
+
+.wishes-divider-bottom {
+  margin-top: 10px;
+}
+
+.wishes-ornament-line {
+  display: inline-block;
+  height: 1px;
+  width: 68px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.wishes-ornament-flourish {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.wishes-ornament-flourish--right {
+  transform: scaleX(-1);
+}
+
+.wishes-ornament-cross {
+  flex-shrink: 0;
 }
 
 .section-heading--wishes {
-  margin-bottom: 2px;
+  margin-bottom: 6px;
+  font-size: clamp(1.75rem, 2.8vw, 2.45rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary);
+  text-shadow: 0 2px 12px rgba(255, 252, 240, 0.95);
+}
+
+.wishes-subtitle {
+  margin: 0;
+  font-family: var(--font-quote);
+  font-style: italic;
+  font-size: clamp(1rem, 1.35vw, 1.16rem);
+  font-weight: 500;
+  color: #5C4033;
+  letter-spacing: 0.01em;
 }
 
 .wishes-body {
@@ -595,14 +695,14 @@ img {
   justify-content: center;
 }
 
-/* Flexbox wrap canh giữa cân đối cả khi ít thẻ lẫn lưới 4×3 (12 thẻ) */
+/* Desktop (> 1024px): Lưới 3 cột × 2 hàng (6 thẻ / trang), căn giữa khi ít thẻ */
 .wishes-grid {
   width: 100%;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: stretch;
-  gap: 14px;
+  gap: 16px;
   opacity: 1;
   transform: translateY(0);
   transition: opacity 0.22s ease, transform 0.22s ease;
@@ -614,34 +714,37 @@ img {
 }
 
 .wish-card {
-  flex: 0 1 calc((100% - 42px) / 4);
-  min-width: 220px;
-  max-width: 300px;
+  flex: 0 1 calc((100% - 32px) / 3);
+  min-width: 195px;
+  max-width: 268px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: var(--bg-card);
-  border: 1px solid rgba(201, 150, 43, 0.36);
+  background: rgba(255, 252, 245, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(201, 150, 43, 0.55);
   border-top: 3px solid var(--gold);
   border-radius: 14px;
-  padding: 14px 16px;
-  box-shadow: var(--shadow-soft);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 16px 16px 14px;
+  box-shadow: 0 8px 24px rgba(139, 21, 24, 0.08);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .wish-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 36px rgba(92, 58, 22, 0.12);
+  transform: translateY(-3px);
+  border-color: rgba(201, 150, 43, 0.9);
+  box-shadow: 0 12px 28px rgba(201, 150, 43, 0.24);
 }
 
 /* Thanh điều hướng phân trang */
 .wishes-pagination {
   flex-shrink: 0;
-  margin-top: 18px;
+  margin-top: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .wishes-pagination[hidden] {
@@ -652,20 +755,24 @@ img {
   appearance: none;
   padding: 9px 20px;
   border-radius: 999px;
-  border: 1.5px solid var(--gold);
-  background: rgba(255, 252, 244, 0.94);
+  border: 1px solid rgba(201, 150, 43, 0.55);
+  background: rgba(255, 252, 245, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: var(--primary);
   font-family: var(--font-body);
   font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 4px 14px rgba(139, 21, 24, 0.07);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .page-btn:hover:not(:disabled) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--white);
+  box-shadow: 0 6px 18px rgba(139, 21, 24, 0.2);
 }
 
 .page-btn:disabled {
@@ -680,10 +787,16 @@ img {
 }
 
 .page-indicator {
-  min-width: 56px;
+  min-width: 58px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 252, 245, 0.80);
+  border: 1px solid rgba(201, 150, 43, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   text-align: center;
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--primary);
   letter-spacing: 0.04em;
@@ -1116,11 +1229,33 @@ img {
     padding: 32px 26px 34px;
   }
 
-  /* Tablet (769px – 1024px): 3 cột × 2 hàng (6 thẻ / trang) */
+  /* Tablet (769px – 1024px): Ảnh phủ nền nhẹ + lớp phủ kem; 2 cột × 2 hàng (4 thẻ / trang) */
+  .slide4-bg-wrap {
+    width: 100%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .slide4-bg-img {
+    object-position: center top;
+    transform: none;
+  }
+
+  .slide4-cream-overlay {
+    background: rgba(250, 241, 219, 0.82);
+  }
+
+  .wishes-slide-inner {
+    width: 90%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 58px 28px 26px 16px;
+  }
+
   .wish-card {
-    flex: 0 1 calc((100% - 28px) / 3);
-    min-width: 210px;
-    max-width: 320px;
+    flex: 0 1 calc((100% - 16px) / 2);
+    min-width: 220px;
+    max-width: 340px;
   }
 }
 

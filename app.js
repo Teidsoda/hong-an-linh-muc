@@ -28,8 +28,8 @@ let lastWishesPerPage = getWishesPerPage();
 let pageFadeTimer = null;
 
 function getWishesPerPage() {
-  if (window.innerWidth > 1024) return 12; // Desktop: 4 cột × 3 hàng
-  if (window.innerWidth > 768) return 6;   // Tablet: 3 cột × 2 hàng
+  if (window.innerWidth > 1024) return 6;  // Desktop: 3 cột × 2 hàng
+  if (window.innerWidth > 768) return 4;   // Tablet: 2 cột × 2 hàng
   return 3;                                // Mobile: 1 cột dọc
 }
 
@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initWishesPagination();
   initWishDetailModal();
   initModalAndForm();
+  initGoldenParticles();
   applySlideState(0);
   loadWishes();
 });
@@ -809,4 +810,168 @@ function createWishCardElement(wish, isNew) {
   });
 
   return article;
+}
+
+/**
+ * Hiệu ứng hạt ánh sáng vàng rơi lấp lánh (Golden Light Particles) bằng HTML5 Canvas
+ * Đặt bên trong #slide-4: Desktop (> 768px): 28 hạt | Mobile (<= 768px): 14 hạt
+ * Tự tạm dừng khi tab bị ẩn và tôn trọng prefers-reduced-motion
+ */
+function initGoldenParticles() {
+  const canvas = document.getElementById("goldenParticles");
+  if (!canvas || !canvas.getContext) return;
+
+  const prefersReducedMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReducedMotion) return;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let particles = [];
+  let rafId = null;
+  let lastTimestamp = 0;
+
+  const getTargetCount = () => (window.innerWidth <= 768 ? 14 : 28);
+
+  const randomBetween = (min, max) => min + Math.random() * (max - min);
+
+  const createParticle = (spawnAtTop) => {
+    const coreRadius = randomBetween(1.5, 5);
+    return {
+      x: randomBetween(0, width),
+      y: spawnAtTop ? randomBetween(-60, -10) : randomBetween(0, height),
+      baseX: 0,
+      coreRadius,
+      glowRadius: coreRadius * randomBetween(2.6, 4.0),
+      speedY: randomBetween(12, 32),          // px / giây (rơi chậm trang trọng)
+      swayAmp: randomBetween(10, 28),         // biên độ lắc ngang nhẹ
+      swaySpeed: randomBetween(0.45, 1.05),   // rad / giây
+      swayPhase: randomBetween(0, Math.PI * 2),
+      baseAlpha: randomBetween(0.35, 0.85),
+      twinkleSpeed: randomBetween(0.5, 1.25),
+      twinklePhase: randomBetween(0, Math.PI * 2),
+    };
+  };
+
+  const syncParticleCount = () => {
+    const target = getTargetCount();
+    while (particles.length < target) {
+      const p = createParticle(false);
+      p.baseX = p.x;
+      particles.push(p);
+    }
+    if (particles.length > target) {
+      particles.length = target;
+    }
+  };
+
+  const resizeCanvas = () => {
+    const prevWidth = width || window.innerWidth;
+    const prevHeight = height || window.innerHeight;
+
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (particles.length > 0 && prevWidth > 0 && prevHeight > 0) {
+      const scaleX = width / prevWidth;
+      const scaleY = height / prevHeight;
+      particles.forEach((p) => {
+        p.baseX *= scaleX;
+        p.y *= scaleY;
+      });
+    }
+
+    syncParticleCount();
+  };
+
+  const drawFrame = (timestamp) => {
+    if (document.visibilityState === "hidden") {
+      rafId = null;
+      return;
+    }
+
+    const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0.016;
+    lastTimestamp = timestamp;
+    const timeSec = timestamp * 0.001;
+
+    ctx.clearRect(0, 0, width, height);
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.y += p.speedY * dt;
+
+      if (p.y - p.glowRadius > height) {
+        const respawn = createParticle(true);
+        respawn.baseX = respawn.x;
+        particles[i] = respawn;
+        continue;
+      }
+
+      const drawX = p.baseX + Math.sin(timeSec * p.swaySpeed + p.swayPhase) * p.swayAmp;
+      const twinkle = 0.55 + 0.45 * Math.sin(timeSec * p.twinkleSpeed + p.twinklePhase);
+      const alpha = p.baseAlpha * twinkle;
+
+      const grad = ctx.createRadialGradient(
+        drawX,
+        p.y,
+        0,
+        drawX,
+        p.y,
+        p.glowRadius
+      );
+      grad.addColorStop(0, "rgba(255, 248, 220, 0.9)");
+      grad.addColorStop(0.32, "rgba(218, 165, 32, 0.45)");
+      grad.addColorStop(1, "rgba(218, 165, 32, 0)");
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(drawX, p.y, p.glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    rafId = requestAnimationFrame(drawFrame);
+  };
+
+  const startLoop = () => {
+    if (rafId !== null || document.visibilityState === "hidden") return;
+    lastTimestamp = 0;
+    rafId = requestAnimationFrame(drawFrame);
+  };
+
+  const stopLoop = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  };
+
+  resizeCanvas();
+  startLoop();
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resizeCanvas, 120);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      stopLoop();
+    } else {
+      startLoop();
+    }
+  });
 }
