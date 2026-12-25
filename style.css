@@ -564,11 +564,11 @@ img {
 }
 
 .wishes-slide-inner {
-  width: 100%;
-  max-width: 1140px;
+  width: 92%;
+  max-width: 1240px;
   height: 100%;
   margin: 0 auto;
-  padding: 64px 48px 32px;
+  padding: 50px 28px 20px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -577,11 +577,15 @@ img {
 .wishes-header {
   flex-shrink: 0;
   text-align: center;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
+}
+
+.wishes-header .gold-divider {
+  margin-bottom: 10px;
 }
 
 .section-heading--wishes {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .wishes-body {
@@ -591,14 +595,14 @@ img {
   justify-content: center;
 }
 
-/* Flexbox wrap canh giữa cân đối cả khi 1–2 thẻ lẫn lưới 3×2 (6 thẻ) */
+/* Flexbox wrap canh giữa cân đối cả khi ít thẻ lẫn lưới 4×3 (12 thẻ) */
 .wishes-grid {
   width: 100%;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: stretch;
-  gap: 20px;
+  gap: 14px;
   opacity: 1;
   transform: translateY(0);
   transition: opacity 0.22s ease, transform 0.22s ease;
@@ -610,9 +614,9 @@ img {
 }
 
 .wish-card {
-  flex: 0 1 calc((100% - 40px) / 3);
-  min-width: 260px;
-  max-width: 348px;
+  flex: 0 1 calc((100% - 42px) / 4);
+  min-width: 220px;
+  max-width: 300px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -620,7 +624,7 @@ img {
   border: 1px solid rgba(201, 150, 43, 0.36);
   border-top: 3px solid var(--gold);
   border-radius: 14px;
-  padding: 22px 22px 18px;
+  padding: 14px 16px;
   box-shadow: var(--shadow-soft);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -633,7 +637,7 @@ img {
 /* Thanh điều hướng phân trang */
 .wishes-pagination {
   flex-shrink: 0;
-  margin-top: 26px;
+  margin-top: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -702,23 +706,27 @@ img {
 }
 
 .wish-message {
-  margin: 0 0 16px;
+  margin: 0 0 10px;
   font-family: var(--font-quote);
   font-style: italic;
-  font-size: 1.2rem;
+  font-size: 1.08rem;
   font-weight: 500;
-  line-height: 1.65;
+  line-height: 1.5;
   color: var(--text-body);
   white-space: pre-line;
   word-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .wish-author {
   margin: 0;
-  padding-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid rgba(201, 150, 43, 0.24);
   font-family: var(--font-body);
-  font-size: 0.93rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--primary);
   text-align: right;
@@ -1010,6 +1018,13 @@ img {
 
   .info-card {
     padding: 32px 26px 34px;
+  }
+
+  /* Tablet (769px – 1024px): 3 cột × 2 hàng (6 thẻ / trang) */
+  .wish-card {
+    flex: 0 1 calc((100% - 28px) / 3);
+    min-width: 210px;
+    max-width: 320px;
   }
 }
 

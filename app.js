@@ -28,7 +28,9 @@ let lastWishesPerPage = getWishesPerPage();
 let pageFadeTimer = null;
 
 function getWishesPerPage() {
-  return window.innerWidth <= 768 ? 3 : 6;
+  if (window.innerWidth > 1024) return 12; // Desktop: 4 cột × 3 hàng
+  if (window.innerWidth > 768) return 6;   // Tablet: 3 cột × 2 hàng
+  return 3;                                // Mobile: 1 cột dọc
 }
 
 document.addEventListener("DOMContentLoaded", () => {
