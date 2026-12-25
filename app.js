@@ -213,6 +213,21 @@ function initNavigationControls() {
     });
   });
 
+  // Tìm vùng cuộn nội bộ gần nhất (VD: khung chữ Slide 2 trên màn hình rất nhỏ)
+  const findScrollableAncestor = (target) => {
+    let node = target instanceof Element ? target : null;
+    while (node && node !== document.body) {
+      const style = window.getComputedStyle(node);
+      const overflowY = style.overflowY;
+      const canScroll =
+        (overflowY === "auto" || overflowY === "scroll") &&
+        node.scrollHeight > node.clientHeight + 2;
+      if (canScroll) return node;
+      node = node.parentElement;
+    }
+    return null;
+  };
+
   // Cuộn chuột (Wheel)
   window.addEventListener(
     "wheel",
@@ -220,6 +235,17 @@ function initNavigationControls() {
       if (isModalOpen()) return;
       if (Math.abs(event.deltaY) < 12) return;
       if (paginationEl && paginationEl.contains(event.target)) return;
+
+      const scrollable = findScrollableAncestor(event.target);
+      if (scrollable) {
+        const atTop = scrollable.scrollTop <= 1;
+        const atBottom =
+          scrollable.scrollTop + scrollable.clientHeight >=
+          scrollable.scrollHeight - 1;
+        if ((event.deltaY < 0 && !atTop) || (event.deltaY > 0 && !atBottom)) {
+          return;
+        }
+      }
 
       if (event.deltaY > 0) {
         goToSlide(currentSlideIndex + 1);
@@ -233,6 +259,7 @@ function initNavigationControls() {
   // Vuốt cảm ứng (Touch) trên Mobile
   let touchStartY = 0;
   let touchStartedInPagination = false;
+  let touchScrollableEl = null;
 
   window.addEventListener(
     "touchstart",
@@ -243,6 +270,7 @@ function initNavigationControls() {
       touchStartedInPagination = Boolean(
         paginationEl && paginationEl.contains(event.target)
       );
+      touchScrollableEl = findScrollableAncestor(event.target);
     },
     { passive: true }
   );
@@ -255,6 +283,17 @@ function initNavigationControls() {
 
       const deltaY = touchStartY - event.changedTouches[0].clientY;
       if (Math.abs(deltaY) < TOUCH_THRESHOLD_PX) return;
+
+      // Nếu đang vuốt trong vùng cuộn nội bộ và chưa tới mép trên/dưới thì không nhảy slide
+      if (touchScrollableEl) {
+        const atTop = touchScrollableEl.scrollTop <= 1;
+        const atBottom =
+          touchScrollableEl.scrollTop + touchScrollableEl.clientHeight >=
+          touchScrollableEl.scrollHeight - 1;
+        if ((deltaY < 0 && !atTop) || (deltaY > 0 && !atBottom)) {
+          return;
+        }
+      }
 
       if (deltaY > 0) {
         goToSlide(currentSlideIndex + 1);
