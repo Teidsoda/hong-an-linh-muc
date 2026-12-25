@@ -1,0 +1,597 @@
+/**
+ * Cấu hình Landing Page Hồng Ân Linh Mục — Phaolo Tống Doãn Thành
+ * Chủ dự án có thể cập nhật trực tiếp các giá trị bên dưới.
+ */
+const EVENT_CONFIG = {
+  // Chuỗi giờ diễn ra Thánh lễ tạ ơn (thay "...giờ..." khi có lịch chính thức)
+  MASS_TIME: "...giờ...",
+
+  // Link Google Maps chỉ đường đến Thánh đường Giáo Xứ Phát Diệm
+  MAPS_URL:
+    "https://www.google.com/maps/search/?api=1&query=Gi%C3%A1o+X%E1%BB%A9+Ph%C3%A1t+Di%E1%BB%87m+485+Nguy%E1%BB%85n+Ki%E1%BB%87m+%C4%90%E1%BB%A9c+Nhu%E1%BA%ADn+H%E1%BB%93+Ch%C3%AD+Minh",
+
+  // Dán URL Google Apps Script Web App (kết thúc bằng /exec) sau khi triển khai
+  GOOGLE_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyiTPg5SdgeyDVXPwopEnGUIvpQftDs6-RQFK2Bz4r6xK7RnRubMXse-3qtEMeqdRTzXw/exec",
+};
+
+const WHEEL_LOCK_MS = 680;
+const TOUCH_THRESHOLD_PX = 44;
+const SUBMIT_DEFAULT_TEXT = "Gửi đăng ký";
+const SUBMIT_LOADING_TEXT = "Đang gửi...";
+
+let hasWishes = false;
+let currentSlideIndex = 0; // 0,1,2 trong Khu vực 1; 3 là Slide 4 bên dưới
+let isTransitionLocked = false;
+
+document.addEventListener("DOMContentLoaded", () => {
+  initEventInfo();
+  initPriestPhotoPlaceholder();
+  initNavigationControls();
+  initModalAndForm();
+  applySlideState(0);
+  loadWishes();
+});
+
+/**
+ * Kiểm tra GOOGLE_SCRIPT_URL đã được cấu hình thực tế hay chưa
+ */
+function hasValidScriptUrl() {
+  const url = String(EVENT_CONFIG.GOOGLE_SCRIPT_URL || "").trim();
+  return url !== "" && !url.includes(".../exec");
+}
+
+/**
+ * Áp dụng cấu hình giờ lễ và link Google Maps từ EVENT_CONFIG
+ */
+function initEventInfo() {
+  const massTimeEl = document.getElementById("massTime");
+  const massLocationLink = document.getElementById("massLocationLink");
+
+  if (massTimeEl) {
+    massTimeEl.textContent = EVENT_CONFIG.MASS_TIME;
+  }
+  if (massLocationLink && EVENT_CONFIG.MAPS_URL) {
+    massLocationLink.href = EVENT_CONFIG.MAPS_URL;
+  }
+}
+
+/**
+ * Hiển thị placeholder sạch sẽ khi chưa có file ./assets/priest-photo.jpg
+ */
+function initPriestPhotoPlaceholder() {
+  const frame = document.getElementById("priestFrame");
+  const img = document.getElementById("priestPhoto");
+  if (!frame || !img) return;
+
+  const showPlaceholder = () => frame.classList.add("is-placeholder");
+  const showPhoto = () => frame.classList.remove("is-placeholder");
+
+  img.addEventListener("error", showPlaceholder);
+  img.addEventListener("load", () => {
+    if (img.naturalWidth > 0) {
+      showPhoto();
+    } else {
+      showPlaceholder();
+    }
+  });
+
+  if (img.complete) {
+    if (img.naturalWidth === 0) {
+      showPlaceholder();
+    } else {
+      showPhoto();
+    }
+  }
+}
+
+/**
+ * Chuyển trạng thái hiển thị cho Slide 1–2–3 (trong Khung bên phải) và Slide 4 (riêng bên dưới)
+ */
+function applySlideState(targetIndex) {
+  const maxIndex = hasWishes ? 3 : 2;
+  const clamped = Math.max(0, Math.min(targetIndex, maxIndex));
+  currentSlideIndex = clamped;
+
+  const pageTrack = document.getElementById("pageTrack");
+  const stageSlides = [
+    document.getElementById("slide-1"),
+    document.getElementById("slide-2"),
+    document.getElementById("slide-3"),
+  ];
+  const scrollCueBtn = document.getElementById("scrollCueBtn");
+
+  // Slide 1, 2, 3 trượt trong khung bên phải
+  const activeStageIndex = Math.min(clamped, 2);
+  stageSlides.forEach((slide, idx) => {
+    if (!slide) return;
+    slide.classList.remove("is-active", "is-above", "is-below");
+    if (idx < activeStageIndex) {
+      slide.classList.add("is-above");
+      slide.setAttribute("aria-hidden", "true");
+    } else if (idx > activeStageIndex) {
+      slide.classList.add("is-below");
+      slide.setAttribute("aria-hidden", "true");
+    } else {
+      slide.classList.add("is-active");
+      slide.setAttribute("aria-hidden", "false");
+    }
+  });
+
+  // Trượt toàn màn hình xuống Khu vực 2 (Slide 4) nếu index === 3
+  if (pageTrack) {
+    pageTrack.classList.toggle("show-wishes-area", clamped === 3 && hasWishes);
+  }
+
+  // Nút mũi tên cuộn xuống ở đáy Khu vực 1: ẩn khi đã ở Slide 3 mà chưa có Slide 4
+  if (scrollCueBtn) {
+    scrollCueBtn.hidden = clamped === 2 && !hasWishes;
+  }
+
+  // Cập nhật chấm điều hướng bên phải
+  const dots = document.querySelectorAll(".slide-dot");
+  dots.forEach((dot) => {
+    const dotIndex = Number(dot.dataset.slideTarget);
+    const isActive = dotIndex === clamped;
+    dot.classList.toggle("is-active", isActive);
+    if (isActive) {
+      dot.setAttribute("aria-current", "true");
+    } else {
+      dot.removeAttribute("aria-current");
+    }
+  });
+}
+
+/**
+ * Điều hướng tới slide mục tiêu kèm khóa chống trượt nhanh liên tiếp
+ */
+function goToSlide(index, skipLock = false) {
+  const maxIndex = hasWishes ? 3 : 2;
+  const target = Math.max(0, Math.min(index, maxIndex));
+  if (target === currentSlideIndex) return;
+  if (!skipLock && isTransitionLocked) return;
+
+  isTransitionLocked = true;
+  applySlideState(target);
+
+  setTimeout(() => {
+    isTransitionLocked = false;
+  }, WHEEL_LOCK_MS);
+}
+
+/**
+ * Kiểm tra Popup Modal có đang mở hay không
+ */
+function isModalOpen() {
+  const modal = document.getElementById("rsvpModal");
+  return modal && !modal.hidden;
+}
+
+/**
+ * Đăng ký điều khiển cuộn chuột, vuốt cảm ứng, phím mũi tên, nút mũi tên và dots
+ */
+function initNavigationControls() {
+  const scrollCueBtn = document.getElementById("scrollCueBtn");
+  const scrollUpBtn = document.getElementById("scrollUpBtn");
+  const wishesScrollArea = document.getElementById("wishesScrollArea");
+  const dots = document.querySelectorAll(".slide-dot");
+
+  if (scrollCueBtn) {
+    scrollCueBtn.addEventListener("click", () => {
+      goToSlide(currentSlideIndex + 1, true);
+    });
+  }
+
+  if (scrollUpBtn) {
+    scrollUpBtn.addEventListener("click", () => {
+      goToSlide(2, true);
+    });
+  }
+
+  dots.forEach((dot) => {
+    dot.addEventListener("click", () => {
+      const target = Number(dot.dataset.slideTarget);
+      goToSlide(target, true);
+    });
+  });
+
+  // Cuộn chuột (Wheel)
+  window.addEventListener(
+    "wheel",
+    (event) => {
+      if (isModalOpen()) return;
+      if (Math.abs(event.deltaY) < 12) return;
+
+      // Khi đang ở Slide 4, cho phép cuộn bình thường bên trong danh sách lời chúc
+      if (currentSlideIndex === 3 && wishesScrollArea) {
+        const atTop = wishesScrollArea.scrollTop <= 0;
+        const canScrollInside =
+          wishesScrollArea.scrollHeight > wishesScrollArea.clientHeight + 2;
+
+        if (canScrollInside) {
+          if (event.deltaY > 0) return; // cuộn xuống trong danh sách
+          if (event.deltaY < 0 && !atTop) return; // cuộn lên trong danh sách
+        }
+      }
+
+      if (event.deltaY > 0) {
+        goToSlide(currentSlideIndex + 1);
+      } else {
+        goToSlide(currentSlideIndex - 1);
+      }
+    },
+    { passive: true }
+  );
+
+  // Vuốt cảm ứng (Touch) trên Mobile
+  let touchStartY = 0;
+  let touchStartedInWishes = false;
+
+  window.addEventListener(
+    "touchstart",
+    (event) => {
+      if (isModalOpen()) return;
+      if (event.touches.length !== 1) return;
+      touchStartY = event.touches[0].clientY;
+      touchStartedInWishes =
+        currentSlideIndex === 3 &&
+        wishesScrollArea &&
+        wishesScrollArea.contains(event.target);
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    "touchend",
+    (event) => {
+      if (isModalOpen()) return;
+      if (event.changedTouches.length !== 1) return;
+
+      const deltaY = touchStartY - event.changedTouches[0].clientY;
+      if (Math.abs(deltaY) < TOUCH_THRESHOLD_PX) return;
+
+      if (touchStartedInWishes && wishesScrollArea) {
+        const atTop = wishesScrollArea.scrollTop <= 0;
+        const canScrollInside =
+          wishesScrollArea.scrollHeight > wishesScrollArea.clientHeight + 2;
+        if (canScrollInside) {
+          if (deltaY > 0) return;
+          if (deltaY < 0 && !atTop) return;
+        }
+      }
+
+      if (deltaY > 0) {
+        goToSlide(currentSlideIndex + 1);
+      } else {
+        goToSlide(currentSlideIndex - 1);
+      }
+    },
+    { passive: true }
+  );
+
+  // Phím mũi tên / PageUp / PageDown
+  document.addEventListener("keydown", (event) => {
+    if (isModalOpen()) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+    if (event.key === "ArrowDown" || event.key === "PageDown") {
+      event.preventDefault();
+      goToSlide(currentSlideIndex + 1, true);
+    } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+      event.preventDefault();
+      goToSlide(currentSlideIndex - 1, true);
+    }
+  });
+}
+
+/**
+ * Mở khóa Slide 4 khi có ít nhất 1 lời chúc
+ */
+function unlockWishesSlide() {
+  hasWishes = true;
+  const slide4 = document.getElementById("slide-4");
+  const slideDot4 = document.getElementById("slideDot4");
+  const scrollCueBtn = document.getElementById("scrollCueBtn");
+
+  if (slide4) {
+    slide4.style.display = "flex";
+  }
+  if (slideDot4) {
+    slideDot4.hidden = false;
+  }
+  if (scrollCueBtn) {
+    scrollCueBtn.hidden = false;
+  }
+}
+
+/**
+ * Ẩn hoàn toàn Slide 4 khi chưa có lời chúc nào
+ */
+function lockWishesSlide() {
+  hasWishes = false;
+  const slide4 = document.getElementById("slide-4");
+  const slideDot4 = document.getElementById("slideDot4");
+  const scrollCueBtn = document.getElementById("scrollCueBtn");
+
+  if (slide4) {
+    slide4.style.display = "none";
+  }
+  if (slideDot4) {
+    slideDot4.hidden = true;
+  }
+  if (currentSlideIndex === 3) {
+    applySlideState(2);
+  } else if (scrollCueBtn) {
+    scrollCueBtn.hidden = currentSlideIndex === 2;
+  }
+}
+
+/**
+ * Khởi tạo Popup Modal, 2 nút pill multi-select và xử lý gửi Form
+ */
+function initModalAndForm() {
+  const modal = document.getElementById("rsvpModal");
+  const openBtn = document.getElementById("openModalBtn");
+  const closeBtn = document.getElementById("closeModalBtn");
+  const successCloseBtn = document.getElementById("successCloseBtn");
+  const form = document.getElementById("rsvpForm");
+  const modalSuccess = document.getElementById("modalSuccess");
+  const submitBtn = document.getElementById("submitBtn");
+  const formFeedback = document.getElementById("formFeedback");
+
+  const tenThanhInput = document.getElementById("tenThanh");
+  const hoTenInput = document.getElementById("hoTen");
+  const hoTenError = document.getElementById("hoTenError");
+  const giaoXuInput = document.getElementById("giaoXu");
+  const soLuongInput = document.getElementById("soLuong");
+  const loiChucInput = document.getElementById("loiChuc");
+  const pillThanhLe = document.getElementById("pillThanhLe");
+  const pillTiecMung = document.getElementById("pillTiecMung");
+
+  if (!modal || !openBtn || !form) return;
+
+  const attendanceState = {
+    thanhLe: false,
+    tiecMung: false,
+  };
+
+  let lastFocusedEl = null;
+
+  const setPillState = (btn, active) => {
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  };
+
+  const togglePill = (key, btn) => {
+    attendanceState[key] = !attendanceState[key];
+    setPillState(btn, attendanceState[key]);
+  };
+
+  pillThanhLe.addEventListener("click", () => togglePill("thanhLe", pillThanhLe));
+  pillTiecMung.addEventListener("click", () => togglePill("tiecMung", pillTiecMung));
+
+  const clearFeedback = () => {
+    formFeedback.textContent = "";
+    formFeedback.hidden = true;
+    hoTenError.textContent = "";
+    hoTenInput.classList.remove("is-invalid");
+  };
+
+  const resetFormState = () => {
+    form.reset();
+    soLuongInput.value = "1";
+    attendanceState.thanhLe = false;
+    attendanceState.tiecMung = false;
+    setPillState(pillThanhLe, false);
+    setPillState(pillTiecMung, false);
+    clearFeedback();
+    submitBtn.disabled = false;
+    submitBtn.textContent = SUBMIT_DEFAULT_TEXT;
+    form.hidden = false;
+    modalSuccess.hidden = true;
+  };
+
+  const openModal = () => {
+    lastFocusedEl = document.activeElement;
+    resetFormState();
+    modal.hidden = false;
+    setTimeout(() => tenThanhInput.focus(), 50);
+  };
+
+  const closeModal = () => {
+    modal.hidden = true;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  };
+
+  openBtn.addEventListener("click", openModal);
+  closeBtn.addEventListener("click", closeModal);
+  successCloseBtn.addEventListener("click", closeModal);
+
+  // Đóng khi bấm nền mờ bên ngoài
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) {
+      closeModal();
+    }
+  });
+
+  // Đóng khi bấm phím ESC
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) {
+      closeModal();
+    }
+  });
+
+  hoTenInput.addEventListener("input", () => {
+    if (hoTenInput.value.trim()) {
+      hoTenError.textContent = "";
+      hoTenInput.classList.remove("is-invalid");
+    }
+  });
+
+  soLuongInput.addEventListener("change", () => {
+    const parsed = parseInt(soLuongInput.value, 10);
+    soLuongInput.value = Number.isNaN(parsed) || parsed < 1 ? "1" : String(parsed);
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearFeedback();
+
+    const hoTen = hoTenInput.value.trim();
+    if (!hoTen) {
+      hoTenError.textContent = "Vui lòng nhập Họ & tên.";
+      hoTenInput.classList.add("is-invalid");
+      hoTenInput.focus();
+      return;
+    }
+
+    const parsedQty = parseInt(soLuongInput.value, 10);
+    const soLuong = Number.isNaN(parsedQty) || parsedQty < 1 ? 1 : parsedQty;
+
+    const payload = {
+      tenThanh: tenThanhInput.value.trim(),
+      hoTen,
+      giaoXu: giaoXuInput.value.trim(),
+      thamDuThanhLe: attendanceState.thanhLe ? "Có" : "Không",
+      thamDuTiecMung: attendanceState.tiecMung ? "Có" : "Không",
+      soLuongThamDu: soLuong,
+      loiChuc: loiChucInput.value.trim(),
+    };
+
+    if (!hasValidScriptUrl()) {
+      formFeedback.textContent =
+        "Chưa cấu hình GOOGLE_SCRIPT_URL trong file app.js. Vui lòng xem hướng dẫn trong README.md.";
+      formFeedback.hidden = false;
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = SUBMIT_LOADING_TEXT;
+
+    try {
+      // Dùng text/plain để tránh CORS preflight với Google Apps Script Web App
+      const response = await fetch(EVENT_CONFIG.GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const result = await response.json();
+      if (result.status !== "success") {
+        throw new Error(result.message || "Không thể ghi nhận dữ liệu.");
+      }
+
+      // Nếu khách có nhập lời chúc, thêm ngay lên đầu và mở khóa Slide 4
+      if (payload.loiChuc) {
+        unlockWishesSlide();
+        prependWishCard({
+          tenThanh: payload.tenThanh,
+          hoTen: payload.hoTen,
+          loiChuc: payload.loiChuc,
+        });
+      }
+
+      form.hidden = true;
+      modalSuccess.hidden = false;
+      successCloseBtn.focus();
+    } catch (error) {
+      formFeedback.textContent =
+        "Có lỗi xảy ra khi gửi thông tin. Vui lòng thử lại sau.";
+      formFeedback.hidden = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = SUBMIT_DEFAULT_TEXT;
+    }
+  });
+}
+
+/**
+ * Tải danh sách lời chúc công khai từ Google Apps Script (GET).
+ * Nếu danh sách rỗng hoặc lỗi, ẩn hoàn toàn Slide 4.
+ */
+async function loadWishes() {
+  const gridEl = document.getElementById("wishesGrid");
+  if (!gridEl) return;
+
+  if (!hasValidScriptUrl()) {
+    lockWishesSlide();
+    return;
+  }
+
+  try {
+    const response = await fetch(EVENT_CONFIG.GOOGLE_SCRIPT_URL, {
+      method: "GET",
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const wishes = Array.isArray(data)
+      ? data
+      : Array.isArray(data.wishes)
+      ? data.wishes
+      : [];
+
+    const filtered = wishes.filter(
+      (item) => item && typeof item.loiChuc === "string" && item.loiChuc.trim() !== ""
+    );
+
+    if (filtered.length === 0) {
+      lockWishesSlide();
+      return;
+    }
+
+    gridEl.innerHTML = "";
+    const fragment = document.createDocumentFragment();
+    filtered.forEach((wish) => {
+      fragment.appendChild(createWishCardElement(wish, false));
+    });
+    gridEl.appendChild(fragment);
+    unlockWishesSlide();
+  } catch (error) {
+    lockWishesSlide();
+  }
+}
+
+/**
+ * Thêm ngay 1 thẻ lời chúc mới lên đầu danh sách
+ */
+function prependWishCard(wish) {
+  const gridEl = document.getElementById("wishesGrid");
+  if (!gridEl) return;
+
+  const card = createWishCardElement(wish, true);
+  gridEl.prepend(card);
+}
+
+/**
+ * Tạo phần tử HTML cho mỗi thẻ lời chúc (an toàn chống XSS bằng textContent)
+ */
+function createWishCardElement(wish, isNew) {
+  const article = document.createElement("article");
+  article.className = isNew ? "wish-card wish-card--new" : "wish-card";
+
+  const messageEl = document.createElement("p");
+  messageEl.className = "wish-message";
+  messageEl.textContent = `“${String(wish.loiChuc).trim()}”`;
+
+  const authorEl = document.createElement("p");
+  authorEl.className = "wish-author";
+  const tenThanh = typeof wish.tenThanh === "string" ? wish.tenThanh.trim() : "";
+  const hoTen = typeof wish.hoTen === "string" ? wish.hoTen.trim() : "";
+  authorEl.textContent = tenThanh ? `${tenThanh} ${hoTen}` : hoTen;
+
+  article.appendChild(messageEl);
+  article.appendChild(authorEl);
+
+  return article;
+}

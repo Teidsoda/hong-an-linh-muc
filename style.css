@@ -1,0 +1,1082 @@
+/* ==========================================================
+   Landing Page Hồng Ân Linh Mục — Phaolo Tống Doãn Thành
+   Kiến trúc 2 khu vực theo SPEC.md:
+   - Khu vực 1 (100vh): Nền cố định ./assets/hero-bg.jpg;
+     Slide 1, 2, 3 trượt trong Khung nội dung bên phải (50%–92%).
+   - Khu vực 2 (100vh): Slide 4 Lời chúc nằm riêng toàn màn hình bên dưới.
+   Bảng màu:
+   - Nền chính: #FDF8EC → #F3E2BA
+   - Primary: #8B1518 (hover #6D1012)
+   - Secondary: #1E5631
+   - Gold Accent: #C9962B / #E6B325
+   - Body Text: #3B2F2F
+   ========================================================== */
+
+:root {
+  --bg-light: #FDF8EC;
+  --bg-warm: #F3E2BA;
+  --bg-card: rgba(255, 252, 244, 0.90);
+  --primary: #8B1518;
+  --primary-hover: #6D1012;
+  --secondary: #1E5631;
+  --gold: #C9962B;
+  --gold-bright: #E6B325;
+  --gold-soft: rgba(201, 150, 43, 0.32);
+  --text-body: #3B2F2F;
+  --text-muted: #6A5849;
+  --white: #FFFFFF;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-quote: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+
+  --shadow-soft: 0 12px 32px rgba(92, 58, 22, 0.08);
+  --shadow-card: 0 16px 42px rgba(92, 58, 22, 0.11);
+  --shadow-modal: 0 24px 64px rgba(59, 47, 47, 0.28);
+  --radius-card: 18px;
+  --radius-input: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--text-body);
+  background: var(--bg-light);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* ==========================================================
+   PAGE VIEWPORT & TRACK (CHUYỂN GIỮA KHU VỰC 1 ↔ SLIDE 4)
+   ========================================================== */
+.page-viewport {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.page-track {
+  width: 100%;
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.page-track.show-wishes-area {
+  transform: translateY(-100vh);
+  transform: translateY(-100dvh);
+}
+
+/* ==========================================================
+   KHU VỰC 1: SÂN KHẤU CỐ ĐỊNH (100vh)
+   ========================================================== */
+.stage-section {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-warm);
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('./assets/hero-bg.jpg');
+  background-size: cover;
+  background-position: left center;
+  background-repeat: no-repeat;
+  z-index: 0;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(253, 248, 236, 0) 0%,
+    rgba(253, 248, 236, 0) 44%,
+    rgba(253, 248, 236, 0.22) 56%,
+    rgba(253, 248, 236, 0.44) 100%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Khung nội dung bên phải: ~48%–95%, chừa mép cho dots & đáy cho nút cuộn */
+.right-stage {
+  position: absolute;
+  top: 6vh;
+  bottom: 13vh;
+  left: 48%;
+  right: 48px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* Slide 1, 2, 3 chồng trong right-stage */
+.stage-slide {
+  grid-area: 1 / 1;
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px 16px;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.65s ease;
+  will-change: opacity, transform;
+}
+
+.stage-slide.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.stage-slide.is-above {
+  opacity: 0;
+  transform: translateY(-48px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.stage-slide.is-below {
+  opacity: 0;
+  transform: translateY(48px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ==========================================================
+   ORNAMENTS & DIVIDERS
+   ========================================================== */
+.hero-ornament,
+.gold-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--gold);
+}
+
+.ornament-line,
+.divider-line {
+  display: inline-block;
+  height: 1px;
+  width: 64px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.gold-divider {
+  margin-bottom: 18px;
+}
+
+.gold-divider .divider-line {
+  width: 72px;
+}
+
+.ornament-diamond {
+  width: 8px;
+  height: 8px;
+  background: var(--gold);
+  transform: rotate(45deg);
+  display: inline-block;
+}
+
+.ornament-cross {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* ==========================================================
+   SLIDE 1: TIÊU ĐỀ MỞ ĐẦU
+   ========================================================== */
+.hero-title {
+  margin: 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.title-line-1 {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: clamp(1.85rem, 3.3vw, 3.1rem);
+  letter-spacing: 0.07em;
+  line-height: 1.18;
+  color: var(--primary);
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px rgba(253, 248, 236, 0.95);
+}
+
+.title-line-2 {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.55rem, 2.7vw, 2.45rem);
+  line-height: 1.26;
+  color: var(--secondary);
+  text-shadow: 0 2px 12px rgba(253, 248, 236, 0.92);
+}
+
+.title-line-3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.38rem, 2.3vw, 2.15rem);
+  line-height: 1.3;
+  color: var(--primary);
+  text-shadow: 0 2px 14px rgba(253, 248, 236, 0.95);
+  margin-top: 2px;
+}
+
+/* ==========================================================
+   SLIDE 2: 2 KHUNG ĐỒNG THỜI (CHÂN DUNG ~42% | LỜI TÂM TÌNH ~58%)
+   ========================================================== */
+.story-grid {
+  width: 100%;
+  max-width: 780px;
+  max-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  align-items: stretch;
+  gap: 18px;
+}
+
+.story-card {
+  background: rgba(255, 252, 245, 0.92);
+  border: 1px solid rgba(201, 150, 43, 0.35);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(92, 58, 22, 0.10);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  overflow: hidden;
+}
+
+/* Khung bên trái: Hình ảnh Linh mục */
+.priest-frame {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  min-height: 320px;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    rgba(255, 253, 246, 0.98) 0%,
+    rgba(251, 241, 215, 0.90) 68%,
+    rgba(243, 226, 186, 0.85) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.priest-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.priest-frame.is-placeholder .priest-photo {
+  display: none;
+}
+
+.priest-placeholder {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+  color: var(--gold);
+}
+
+.priest-frame.is-placeholder .priest-placeholder {
+  display: flex;
+}
+
+.placeholder-text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.98rem;
+  color: var(--text-muted);
+}
+
+/* Khung bên phải: Lời tâm tình tạ ơn */
+.gratitude-card {
+  position: relative;
+  width: 100%;
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+
+.gratitude-card .gold-divider {
+  margin-bottom: 14px;
+}
+
+.gratitude-card .divider-line {
+  width: 56px;
+}
+
+.gratitude-text {
+  margin: 0;
+  font-family: var(--font-quote);
+  font-size: clamp(1.06rem, 1.38vw, 1.24rem);
+  font-weight: 500;
+  line-height: 1.68;
+  color: var(--text-body);
+}
+
+.gratitude-text + .gratitude-text {
+  margin-top: 14px;
+}
+
+/* ==========================================================
+   SLIDE 3: THÔNG TIN THÁNH LỄ TẠ ƠN & NÚT ĐĂNG KÝ
+   ========================================================== */
+.info-card {
+  width: 100%;
+  max-width: 560px;
+  background: rgba(255, 252, 244, 0.94);
+  border: 1.5px solid rgba(201, 150, 43, 0.48);
+  border-radius: var(--radius-card);
+  padding: 38px 34px 40px;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  text-align: center;
+}
+
+.info-ornament-top {
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.section-heading {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.65rem, 2.7vw, 2.25rem);
+  color: var(--primary);
+  text-align: center;
+  line-height: 1.25;
+}
+
+.mass-info-text {
+  margin: 0 auto 28px;
+  font-size: clamp(0.98rem, 1.35vw, 1.1rem);
+  line-height: 1.85;
+  color: var(--text-body);
+}
+
+.mass-time {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.location-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--secondary);
+  text-decoration: none;
+  border-bottom: 1.5px dashed var(--secondary);
+  padding-bottom: 1px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.location-link:hover,
+.location-link:focus-visible {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  outline: none;
+}
+
+.pin-icon {
+  flex-shrink: 0;
+  transform: translateY(1px);
+}
+
+.cta-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-cta {
+  appearance: none;
+  border: 1px solid rgba(230, 179, 37, 0.62);
+  background: var(--primary);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  padding: 15px 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(139, 21, 24, 0.28);
+  transition: background-color 0.22s ease, transform 0.18s ease, box-shadow 0.22s ease;
+}
+
+.btn-cta:hover {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(139, 21, 24, 0.34);
+}
+
+.btn-cta:active {
+  transform: translateY(0);
+}
+
+.btn-cta:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+/* ==========================================================
+   SCROLL CUES & SLIDE DOTS
+   ========================================================== */
+.scroll-cue,
+.scroll-up-cue {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(139, 21, 24, 0.38);
+  background: rgba(253, 248, 236, 0.82);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+}
+
+.scroll-cue {
+  bottom: 20px;
+  animation: bounceCue 2.2s ease-in-out infinite;
+}
+
+.scroll-up-cue {
+  top: 16px;
+  border-color: rgba(201, 150, 43, 0.45);
+  color: var(--gold);
+}
+
+.scroll-cue[hidden] {
+  display: none;
+}
+
+.scroll-cue:hover,
+.scroll-up-cue:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--white);
+}
+
+@keyframes bounceCue {
+  0%, 100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, 6px);
+  }
+}
+
+.slide-dots {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.slide-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: rgba(253, 248, 236, 0.80);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.slide-dot[hidden] {
+  display: none;
+}
+
+.slide-dot.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  transform: scale(1.28);
+}
+
+/* ==========================================================
+   KHU VỰC 2: SLIDE 4 — LỜI CHÚC TỪ CỘNG ĐOÀN (TOÀN MÀN HÌNH)
+   ========================================================== */
+.slide-wishes {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: linear-gradient(180deg, #FDF8EC 0%, #F5E5BF 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wishes-slide-inner {
+  width: 100%;
+  max-width: 1120px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 68px 28px 34px;
+  display: flex;
+  flex-direction: column;
+}
+
+.wishes-header {
+  flex-shrink: 0;
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.section-heading--wishes {
+  margin-bottom: 6px;
+}
+
+.wishes-scroll-area {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px 6px 28px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 150, 43, 0.55) transparent;
+}
+
+.wishes-scroll-area::-webkit-scrollbar {
+  width: 6px;
+}
+
+.wishes-scroll-area::-webkit-scrollbar-thumb {
+  background: rgba(201, 150, 43, 0.5);
+  border-radius: 999px;
+}
+
+.wishes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 20px;
+}
+
+.wish-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--bg-card);
+  border: 1px solid rgba(201, 150, 43, 0.36);
+  border-top: 3px solid var(--gold);
+  border-radius: 14px;
+  padding: 24px 24px 20px;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wish-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(92, 58, 22, 0.12);
+}
+
+.wish-card--new {
+  animation: wishFadeIn 0.45s ease both;
+  border-top-color: var(--primary);
+}
+
+@keyframes wishFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wish-message {
+  margin: 0 0 16px;
+  font-family: var(--font-quote);
+  font-style: italic;
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.65;
+  color: var(--text-body);
+  white-space: pre-line;
+  word-wrap: break-word;
+}
+
+.wish-author {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(201, 150, 43, 0.24);
+  font-family: var(--font-body);
+  font-size: 0.93rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-align: right;
+}
+
+/* ==========================================================
+   POPUP MODAL FORM (CĂN GIỮA TOÀN MÀN HÌNH)
+   ========================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(42, 28, 18, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: modalFade 0.2s ease;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+@keyframes modalFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #FFFCF4;
+  border: 1.5px solid rgba(201, 150, 43, 0.55);
+  border-radius: 20px;
+  padding: 34px 32px 30px;
+  box-shadow: var(--shadow-modal);
+  animation: modalSlide 0.24s ease;
+}
+
+@keyframes modalSlide {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(201, 150, 43, 0.14);
+  color: var(--primary);
+  font-size: 1.65rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.modal-close:hover {
+  background: var(--primary);
+  color: var(--white);
+}
+
+.modal-header {
+  margin-bottom: 22px;
+  padding-right: 28px;
+  text-align: center;
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  color: var(--primary);
+  line-height: 1.3;
+}
+
+.rsvp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.required-mark {
+  color: var(--primary);
+}
+
+.form-input {
+  width: 100%;
+  padding: 11px 14px;
+  font-family: var(--font-body);
+  font-size: 0.97rem;
+  color: var(--text-body);
+  background: var(--white);
+  border: 1.5px solid rgba(201, 150, 43, 0.42);
+  border-radius: var(--radius-input);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-input::placeholder {
+  color: #9E8F7F;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(139, 21, 24, 0.12);
+}
+
+.form-input.is-invalid {
+  border-color: var(--primary);
+}
+
+.form-input--number {
+  max-width: 140px;
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.field-error {
+  font-size: 0.84rem;
+  color: var(--primary);
+  min-height: 1em;
+}
+
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.pill-btn {
+  appearance: none;
+  flex: 1 1 180px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--white);
+  color: var(--text-body);
+  font-family: var(--font-body);
+  font-size: 0.93rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pill-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.pill-btn.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--white);
+  box-shadow: 0 6px 16px rgba(139, 21, 24, 0.22);
+}
+
+.pill-btn:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.form-feedback {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  background: rgba(139, 21, 24, 0.08);
+  color: var(--primary);
+  border: 1px solid rgba(139, 21, 24, 0.24);
+}
+
+.form-actions {
+  margin-top: 6px;
+  display: flex;
+  justify-content: center;
+}
+
+.btn-submit {
+  appearance: none;
+  min-width: 200px;
+  padding: 13px 32px;
+  border: none;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(139, 21, 24, 0.24);
+  transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.btn-submit:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.modal-success {
+  text-align: center;
+  padding: 20px 10px 10px;
+}
+
+.modal-success[hidden] {
+  display: none;
+}
+
+.success-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: rgba(30, 86, 49, 0.12);
+  color: var(--secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.success-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  color: var(--secondary);
+}
+
+.success-text {
+  margin: 0 0 26px;
+  color: var(--text-body);
+  font-size: 1rem;
+}
+
+/* ==========================================================
+   RESPONSIVE — TABLET & MOBILE
+   ========================================================== */
+@media (max-width: 1024px) {
+  .right-stage {
+    left: 46%;
+    right: 42px;
+  }
+
+  .story-grid {
+    gap: 14px;
+  }
+
+  .gratitude-card {
+    padding: 22px 22px;
+  }
+
+  .info-card {
+    padding: 32px 26px 34px;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-bg {
+    background-position: 22% top;
+    background-size: cover;
+  }
+
+  .hero-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(253, 248, 236, 0.12) 0%,
+      rgba(253, 248, 236, 0.72) 38%,
+      rgba(253, 248, 236, 0.90) 68%,
+      rgba(243, 226, 186, 0.92) 100%
+    );
+  }
+
+  .right-stage {
+    left: 5%;
+    right: 30px;
+    top: 8vh;
+    bottom: 11vh;
+  }
+
+  .stage-slide {
+    padding: 6px 4px;
+  }
+
+  .title-line-1 {
+    font-size: clamp(1.65rem, 6.8vw, 2.3rem);
+  }
+
+  .title-line-2 {
+    font-size: clamp(1.4rem, 5.5vw, 1.9rem);
+  }
+
+  .title-line-3 {
+    font-size: clamp(1.25rem, 4.9vw, 1.7rem);
+  }
+
+  .story-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+
+  .priest-frame {
+    min-height: 0;
+    height: min(230px, 31vh);
+  }
+
+  .gratitude-card {
+    padding: 18px 18px;
+  }
+
+  .gratitude-card .gold-divider {
+    margin-bottom: 10px;
+  }
+
+  .gratitude-text {
+    font-size: 0.98rem;
+    line-height: 1.56;
+  }
+
+  .gratitude-text + .gratitude-text {
+    margin-top: 10px;
+  }
+
+  .info-card {
+    padding: 26px 20px 28px;
+  }
+
+  .mass-info-text {
+    font-size: 0.96rem;
+    margin-bottom: 22px;
+  }
+
+  .btn-cta {
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 0.96rem;
+  }
+
+  .slide-dots {
+    right: 10px;
+    gap: 9px;
+  }
+
+  .wishes-slide-inner {
+    padding: 62px 16px 24px;
+  }
+
+  .wishes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-dialog {
+    padding: 28px 20px 24px;
+  }
+
+  .pill-btn {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-height: 620px) {
+  .right-stage {
+    top: 4vh;
+    bottom: 11vh;
+  }
+
+  .priest-frame {
+    min-height: 220px;
+  }
+
+  .gratitude-card {
+    padding: 16px 20px;
+  }
+
+  .gratitude-text {
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+
+  .gratitude-text + .gratitude-text {
+    margin-top: 8px;
+  }
+}
