@@ -375,24 +375,226 @@ img {
 }
 
 /* ==========================================================
-   SLIDE 3: THÔNG TIN THÁNH LỄ TẠ ƠN & NÚT ĐĂNG KÝ
+   SLIDE 3: THIỆP MỜI THÁNH LỄ TẠ ƠN (ÉP KIM VÀNG ĐỒNG)
    ========================================================== */
-.info-card {
+.invitation-card {
+  position: relative;
   width: 100%;
-  max-width: 560px;
-  background: rgba(255, 252, 244, 0.94);
-  border: 1.5px solid rgba(201, 150, 43, 0.48);
-  border-radius: var(--radius-card);
-  padding: 38px 34px 40px;
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  max-width: 570px;
+  background: rgba(255, 253, 247, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(201, 150, 43, 0.55);
+  border-radius: 10px;
+  padding: 32px 36px;
+  box-shadow: 0 14px 40px rgba(92, 45, 22, 0.14);
   text-align: center;
 }
 
-.info-ornament-top {
+/* Viền đôi ép kim lồng bên trong */
+.invitation-card::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(201, 150, 43, 0.45);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* 4 họa tiết góc nhỏ tinh tế */
+.card-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  color: rgba(201, 150, 43, 0.72);
+  pointer-events: none;
+}
+
+.card-corner--tl { top: 8px; left: 8px; }
+.card-corner--tr { top: 8px; right: 8px; transform: scaleX(-1); }
+.card-corner--bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+.card-corner--br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
+
+/* Họa tiết đỉnh thiệp */
+.invitation-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   color: var(--gold);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.invitation-ornament-line {
+  display: inline-block;
+  height: 1px;
+  width: 48px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.invitation-flourish {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.invitation-flourish--right {
+  transform: scaleX(-1);
+}
+
+.invitation-cross {
+  flex-shrink: 0;
+}
+
+.invitation-kicker {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9A7020;
+  line-height: 1.4;
+}
+
+.invitation-title {
+  margin: 6px 0 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(28px, 3.2vw, 38px);
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+.invitation-honoree {
+  margin: 0;
+  font-family: var(--font-quote);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 16px;
+  color: #5C4033;
+  line-height: 1.4;
+}
+
+/* Băng ngang Thời gian */
+.invitation-time-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  border-top: 1px solid rgba(201, 150, 43, 0.35);
+  border-bottom: 1px solid rgba(201, 150, 43, 0.35);
+  padding: 12px 0;
+  margin: 16px 0;
+}
+
+.invitation-time {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.invitation-time-sep {
+  color: rgba(201, 150, 43, 0.85);
+  font-weight: 300;
+}
+
+.invitation-date {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #4A3525;
+}
+
+/* Khối Địa điểm (link Google Maps) */
+.invitation-location {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-decoration: none;
+  color: #5C2A1E;
+  padding: 2px 6px;
+  border-bottom: 1px dashed transparent;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.invitation-location:hover,
+.invitation-location:focus-visible {
+  color: var(--primary);
+  border-bottom-color: rgba(139, 21, 24, 0.5);
+  outline: none;
+}
+
+.invitation-venue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #5C2A1E;
+  transition: color 0.2s ease;
+}
+
+.invitation-location:hover .invitation-venue {
+  color: var(--primary);
+}
+
+.pin-icon {
+  flex-shrink: 0;
+  color: var(--gold);
+  transition: color 0.2s ease;
+}
+
+.invitation-location:hover .pin-icon {
+  color: var(--primary);
+}
+
+.invitation-address {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: #5C4033;
+  line-height: 1.45;
+}
+
+/* Lời ngỏ kết thiệp */
+.invitation-closing {
+  margin: 12px auto 0;
+  padding-top: 12px;
+  max-width: 94%;
+  border-top: 1px solid rgba(201, 150, 43, 0.28);
+  text-align: center;
+}
+
+.invitation-closing-text {
+  margin: 0;
+  font-family: var(--font-quote);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #5C4033;
+}
+
+.invitation-closing-text + .invitation-closing-text {
+  margin-top: 8px;
+}
+
+.highlight-crimson {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.invitation-closing-end {
+  margin: 10px 0 18px;
+  font-family: var(--font-quote);
+  font-style: italic;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--primary);
+  line-height: 1.4;
 }
 
 .section-heading {
@@ -405,41 +607,6 @@ img {
   line-height: 1.25;
 }
 
-.mass-info-text {
-  margin: 0 auto 28px;
-  font-size: clamp(0.98rem, 1.35vw, 1.1rem);
-  line-height: 1.85;
-  color: var(--text-body);
-}
-
-.mass-time {
-  font-weight: 600;
-  color: var(--primary);
-}
-
-.location-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--secondary);
-  text-decoration: none;
-  border-bottom: 1.5px dashed var(--secondary);
-  padding-bottom: 1px;
-  transition: color 0.2s ease, border-color 0.2s ease;
-}
-
-.location-link:hover,
-.location-link:focus-visible {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
-  outline: none;
-}
-
-.pin-icon {
-  flex-shrink: 0;
-  transform: translateY(1px);
-}
-
 .cta-wrap {
   display: flex;
   justify-content: center;
@@ -447,24 +614,28 @@ img {
 
 .btn-cta {
   appearance: none;
-  border: 1px solid rgba(230, 179, 37, 0.62);
+  border: 1px solid var(--gold);
+  outline: 1px solid rgba(201, 150, 43, 0.35);
+  outline-offset: 2px;
   background: var(--primary);
   color: var(--white);
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: 1rem;
-  letter-spacing: 0.02em;
-  padding: 15px 32px;
-  border-radius: 999px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 12px 26px;
+  border-radius: 6px;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(139, 21, 24, 0.28);
-  transition: background-color 0.22s ease, transform 0.18s ease, box-shadow 0.22s ease;
+  box-shadow: 0 8px 22px rgba(139, 21, 24, 0.24);
+  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.18s ease, box-shadow 0.22s ease;
 }
 
 .btn-cta:hover {
   background: var(--primary-hover);
+  border-color: var(--gold-bright);
   transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(139, 21, 24, 0.34);
+  box-shadow: 0 12px 26px rgba(139, 21, 24, 0.32);
 }
 
 .btn-cta:active {
@@ -472,7 +643,7 @@ img {
 }
 
 .btn-cta:focus-visible {
-  outline: 3px solid var(--gold-bright);
+  outline: 2px solid var(--gold-bright);
   outline-offset: 3px;
 }
 
@@ -1357,9 +1528,9 @@ img {
     margin-top: 12px;
   }
 
-  .info-card {
+  .invitation-card {
     width: 100%;
-    padding: 36px 32px 38px;
+    padding: 34px 32px;
   }
 }
 
@@ -1462,19 +1633,98 @@ img {
     margin-top: 8px;
   }
 
-  .info-card {
-    padding: 26px 20px 28px;
+  .invitation-card {
+    padding: 24px 20px 22px;
   }
 
-  .mass-info-text {
-    font-size: 0.96rem;
-    margin-bottom: 22px;
+  .invitation-card::before {
+    inset: 6px;
+  }
+
+  .card-corner {
+    width: 14px;
+    height: 14px;
+  }
+
+  .card-corner--tl { top: 6px; left: 6px; }
+  .card-corner--tr { top: 6px; right: 6px; }
+  .card-corner--bl { bottom: 6px; left: 6px; }
+  .card-corner--br { bottom: 6px; right: 6px; }
+
+  .invitation-ornament {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .invitation-ornament-line {
+    width: 28px;
+  }
+
+  .invitation-flourish {
+    width: 28px;
+  }
+
+  .invitation-kicker {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+
+  .invitation-title {
+    font-size: clamp(24px, 6.8vw, 30px);
+    margin: 5px 0 3px;
+  }
+
+  .invitation-honoree {
+    font-size: 14.5px;
+  }
+
+  .invitation-time-band {
+    padding: 10px 0;
+    margin: 12px 0;
+    gap: 4px 10px;
+  }
+
+  .invitation-time {
+    font-size: 14px;
+  }
+
+  .invitation-date {
+    font-size: 13.5px;
+  }
+
+  .invitation-venue {
+    font-size: 14.5px;
+  }
+
+  .invitation-address {
+    font-size: 12.5px;
+  }
+
+  .invitation-closing {
+    margin: 10px auto 0;
+    padding-top: 10px;
+    max-width: 98%;
+  }
+
+  .invitation-closing-text {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .invitation-closing-text + .invitation-closing-text {
+    margin-top: 6px;
+  }
+
+  .invitation-closing-end {
+    margin: 8px 0 12px;
+    font-size: 13.5px;
   }
 
   .btn-cta {
     width: 100%;
-    padding: 14px 20px;
-    font-size: 0.96rem;
+    padding: 11px 16px;
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
   }
 
   .modal-dialog {
@@ -1592,5 +1842,172 @@ img {
 
   .gratitude-text + .gratitude-text {
     margin-top: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .invitation-time-band {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .invitation-time-sep {
+    display: none;
+  }
+}
+
+/* ==========================================================
+   DESKTOP (> 1024px): PHÓNG TỔNG THỂ THIỆP SLIDE 3 THÊM ~20%
+   ========================================================== */
+@media (min-width: 1025px) {
+  .invitation-card {
+    width: 100%;
+    max-width: 684px;
+    padding: 38px 44px;
+    margin-right: 10px;
+  }
+
+  .invitation-card::before {
+    inset: 10px;
+  }
+
+  .card-corner {
+    width: 22px;
+    height: 22px;
+  }
+
+  .card-corner--tl { top: 10px; left: 10px; }
+  .card-corner--tr { top: 10px; right: 10px; }
+  .card-corner--bl { bottom: 10px; left: 10px; }
+  .card-corner--br { bottom: 10px; right: 10px; }
+
+  .invitation-ornament {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .invitation-ornament-line {
+    width: 58px;
+  }
+
+  .invitation-flourish {
+    width: 46px;
+    height: 12px;
+  }
+
+  .invitation-cross {
+    width: 22px;
+    height: 29px;
+  }
+
+  .invitation-kicker {
+    font-size: 13.5px;
+    letter-spacing: 0.16em;
+  }
+
+  .invitation-title {
+    margin: 8px 0 6px;
+    font-size: clamp(34px, 3.8vw, 46px);
+  }
+
+  .invitation-honoree {
+    font-size: 19px;
+  }
+
+  .invitation-time-band {
+    padding: 14px 0;
+    margin: 20px 0;
+    gap: 8px 16px;
+  }
+
+  .invitation-time {
+    font-size: 18px;
+  }
+
+  .invitation-date {
+    font-size: 17px;
+  }
+
+  .invitation-venue {
+    font-size: 18px;
+  }
+
+  .pin-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .invitation-address {
+    font-size: 16px;
+  }
+
+  .invitation-closing {
+    margin: 16px auto 0;
+    padding-top: 14px;
+    max-width: 94%;
+  }
+
+  .invitation-closing-text {
+    font-size: 17px;
+    line-height: 1.55;
+  }
+
+  .invitation-closing-text + .invitation-closing-text {
+    margin-top: 10px;
+  }
+
+  .invitation-closing-end {
+    margin: 12px 0 22px;
+    font-size: 17.5px;
+  }
+
+  .invitation-card .btn-cta {
+    font-size: 15px;
+    padding: 14px 32px;
+  }
+}
+
+/* Laptop màn hình ngang chiều cao thấp (VD: 1366×768) */
+@media (min-width: 1025px) and (max-height: 760px) {
+  .invitation-card {
+    padding: 26px 38px;
+  }
+
+  .invitation-ornament {
+    margin-bottom: 8px;
+  }
+
+  .invitation-title {
+    margin: 4px 0 3px;
+    font-size: clamp(32px, 3.4vw, 40px);
+  }
+
+  .invitation-time-band {
+    padding: 10px 0;
+    margin: 12px 0;
+  }
+
+  .invitation-closing {
+    margin: 10px auto 0;
+    padding-top: 10px;
+  }
+
+  .invitation-closing-text {
+    font-size: 15.5px;
+    line-height: 1.48;
+  }
+
+  .invitation-closing-text + .invitation-closing-text {
+    margin-top: 6px;
+  }
+
+  .invitation-closing-end {
+    margin: 8px 0 14px;
+    font-size: 16px;
+  }
+
+  .invitation-card .btn-cta {
+    padding: 12px 28px;
+    font-size: 14px;
   }
 }

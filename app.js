@@ -3,8 +3,9 @@
  * Chủ dự án có thể cập nhật trực tiếp các giá trị bên dưới.
  */
 const EVENT_CONFIG = {
-  // Chuỗi giờ diễn ra Thánh lễ tạ ơn (thay "...giờ..." khi có lịch chính thức)
-  MASS_TIME: "...giờ...",
+  // Chuỗi giờ & ngày diễn ra Thánh lễ tạ ơn (cập nhật khi có lịch chính thức)
+  MASS_TIME: "... giờ ...",
+  MASS_DATE: "Thứ ..., ngày ... tháng ... năm ...",
 
   // Link Google Maps chỉ đường đến Thánh đường Giáo Xứ Phát Diệm
   MAPS_URL:
@@ -60,10 +61,14 @@ function hasValidScriptUrl() {
  */
 function initEventInfo() {
   const massTimeEl = document.getElementById("massTime");
+  const massDateEl = document.getElementById("massDate");
   const massLocationLink = document.getElementById("massLocationLink");
 
   if (massTimeEl) {
     massTimeEl.textContent = EVENT_CONFIG.MASS_TIME;
+  }
+  if (massDateEl) {
+    massDateEl.textContent = EVENT_CONFIG.MASS_DATE;
   }
   if (massLocationLink && EVENT_CONFIG.MAPS_URL) {
     massLocationLink.href = EVENT_CONFIG.MAPS_URL;
