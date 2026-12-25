@@ -12,6 +12,10 @@ const EVENT_CONFIG = {
 
   // Dán URL Google Apps Script Web App (kết thúc bằng /exec) sau khi triển khai
   GOOGLE_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyu3sBkyB_y_m1GkiLt0xCH1MXCNuMQG0_SmzshwiDw64Qms1RoHnl1i9I-aKeQeqFgOw/exec",
+
+  // Cấu hình nhạc nền
+  MUSIC_SRC: "./assets/bg-music.mp3",
+  MUSIC_TITLE: "Chính Chúa Chọn Con - Phan Đinh Tùng",
 };
 
 const WHEEL_LOCK_MS = 680;
@@ -41,6 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initWishDetailModal();
   initModalAndForm();
   initGoldenParticles();
+  initBackgroundMusic();
   applySlideState(0);
   loadWishes();
 });
@@ -974,4 +979,110 @@ function initGoldenParticles() {
       startLoop();
     }
   });
+}
+
+/**
+ * Trình phát nhạc nền kèm hoạt ảnh đĩa xoay & xử lý chặn Autoplay
+ */
+function initBackgroundMusic() {
+  const audio = document.getElementById("bgMusic");
+  const toggleBtn = document.getElementById("musicToggleBtn");
+  const titleEl = document.getElementById("musicTitle");
+  if (!audio || !toggleBtn) return;
+
+  const src = String(EVENT_CONFIG.MUSIC_SRC || "").trim();
+  if (!src) {
+    toggleBtn.hidden = true;
+    return;
+  }
+
+  const titleText = String(EVENT_CONFIG.MUSIC_TITLE || "").trim();
+  if (titleEl) {
+    titleEl.textContent = titleText;
+  }
+  toggleBtn.title = titleText || "Nhạc nền";
+
+  audio.src = src;
+  audio.volume = 0.45;
+  toggleBtn.hidden = false;
+
+  let userManuallyPaused = false;
+  let audioUnavailable = false;
+  let gestureListenersAttached = false;
+
+  const setPlayingUI = (playing) => {
+    toggleBtn.classList.toggle("is-playing", playing);
+    toggleBtn.setAttribute("aria-pressed", String(playing));
+    toggleBtn.setAttribute("aria-label", playing ? "Tạm dừng nhạc nền" : "Phát nhạc nền");
+  };
+
+  const removeGestureListeners = () => {
+    if (!gestureListenersAttached) return;
+    gestureListenersAttached = false;
+    document.removeEventListener("pointerdown", handleFirstGesture, true);
+    document.removeEventListener("click", handleFirstGesture, true);
+    document.removeEventListener("touchstart", handleFirstGesture, true);
+  };
+
+  const tryPlay = () => {
+    if (audioUnavailable || userManuallyPaused) return;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          setPlayingUI(true);
+          removeGestureListeners();
+        })
+        .catch(() => {
+          setPlayingUI(false);
+          attachGestureListeners();
+        });
+    }
+  };
+
+  const handleFirstGesture = (event) => {
+    if (toggleBtn.contains(event.target)) return;
+    if (userManuallyPaused || audioUnavailable) {
+      removeGestureListeners();
+      return;
+    }
+    tryPlay();
+  };
+
+  const attachGestureListeners = () => {
+    if (gestureListenersAttached || userManuallyPaused || audioUnavailable) return;
+    gestureListenersAttached = true;
+    document.addEventListener("pointerdown", handleFirstGesture, { passive: true, capture: true });
+    document.addEventListener("click", handleFirstGesture, { passive: true, capture: true });
+    document.addEventListener("touchstart", handleFirstGesture, { passive: true, capture: true });
+  };
+
+  // Tự động ẩn nút nhạc gọn gàng nếu file lỗi hoặc không tồn tại
+  audio.addEventListener("error", () => {
+    audioUnavailable = true;
+    toggleBtn.hidden = true;
+    setPlayingUI(false);
+    removeGestureListeners();
+  });
+
+  audio.addEventListener("play", () => setPlayingUI(true));
+  audio.addEventListener("pause", () => setPlayingUI(false));
+
+  // Bấm nút để Phát / Tạm dừng (không làm nhảy slide)
+  toggleBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (audioUnavailable) return;
+
+    if (audio.paused) {
+      userManuallyPaused = false;
+      tryPlay();
+    } else {
+      userManuallyPaused = true;
+      audio.pause();
+      removeGestureListeners();
+    }
+  });
+
+  // Thử tự động phát ngay khi mở trang
+  tryPlay();
 }
