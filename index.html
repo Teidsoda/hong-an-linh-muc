@@ -153,9 +153,15 @@
             <h2 class="section-heading section-heading--wishes">Lời chúc</h2>
           </div>
 
-          <div class="wishes-scroll-area" id="wishesScrollArea">
+          <div class="wishes-body">
             <div id="wishesGrid" class="wishes-grid"></div>
           </div>
+
+          <nav class="wishes-pagination" id="wishesPagination" aria-label="Phân trang lời chúc" hidden>
+            <button type="button" class="page-btn" id="wishesPrevBtn" aria-label="Trang trước">&lsaquo; Trước</button>
+            <span class="page-indicator" id="wishesPageIndicator" aria-live="polite">1 / 1</span>
+            <button type="button" class="page-btn" id="wishesNextBtn" aria-label="Trang sau">Sau &rsaquo;</button>
+          </nav>
         </div>
       </section>
 

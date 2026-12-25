@@ -11,7 +11,7 @@ const EVENT_CONFIG = {
     "https://www.google.com/maps/search/?api=1&query=Gi%C3%A1o+X%E1%BB%A9+Ph%C3%A1t+Di%E1%BB%87m+485+Nguy%E1%BB%85n+Ki%E1%BB%87m+%C4%90%E1%BB%A9c+Nhu%E1%BA%ADn+H%E1%BB%93+Ch%C3%AD+Minh",
 
   // Dán URL Google Apps Script Web App (kết thúc bằng /exec) sau khi triển khai
-  GOOGLE_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyiTPg5SdgeyDVXPwopEnGUIvpQftDs6-RQFK2Bz4r6xK7RnRubMXse-3qtEMeqdRTzXw/exec",
+  GOOGLE_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyu3sBkyB_y_m1GkiLt0xCH1MXCNuMQG0_SmzshwiDw64Qms1RoHnl1i9I-aKeQeqFgOw/exec",
 };
 
 const WHEEL_LOCK_MS = 680;
@@ -22,11 +22,20 @@ const SUBMIT_LOADING_TEXT = "Đang gửi...";
 let hasWishes = false;
 let currentSlideIndex = 0; // 0,1,2 trong Khu vực 1; 3 là Slide 4 bên dưới
 let isTransitionLocked = false;
+let allWishes = [];
+let currentWishesPage = 1;
+let lastWishesPerPage = getWishesPerPage();
+let pageFadeTimer = null;
+
+function getWishesPerPage() {
+  return window.innerWidth <= 768 ? 3 : 6;
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   initEventInfo();
   initPriestPhotoPlaceholder();
   initNavigationControls();
+  initWishesPagination();
   initModalAndForm();
   applySlideState(0);
   loadWishes();
@@ -172,7 +181,7 @@ function isModalOpen() {
 function initNavigationControls() {
   const scrollCueBtn = document.getElementById("scrollCueBtn");
   const scrollUpBtn = document.getElementById("scrollUpBtn");
-  const wishesScrollArea = document.getElementById("wishesScrollArea");
+  const paginationEl = document.getElementById("wishesPagination");
   const dots = document.querySelectorAll(".slide-dot");
 
   if (scrollCueBtn) {
@@ -200,18 +209,7 @@ function initNavigationControls() {
     (event) => {
       if (isModalOpen()) return;
       if (Math.abs(event.deltaY) < 12) return;
-
-      // Khi đang ở Slide 4, cho phép cuộn bình thường bên trong danh sách lời chúc
-      if (currentSlideIndex === 3 && wishesScrollArea) {
-        const atTop = wishesScrollArea.scrollTop <= 0;
-        const canScrollInside =
-          wishesScrollArea.scrollHeight > wishesScrollArea.clientHeight + 2;
-
-        if (canScrollInside) {
-          if (event.deltaY > 0) return; // cuộn xuống trong danh sách
-          if (event.deltaY < 0 && !atTop) return; // cuộn lên trong danh sách
-        }
-      }
+      if (paginationEl && paginationEl.contains(event.target)) return;
 
       if (event.deltaY > 0) {
         goToSlide(currentSlideIndex + 1);
@@ -224,7 +222,7 @@ function initNavigationControls() {
 
   // Vuốt cảm ứng (Touch) trên Mobile
   let touchStartY = 0;
-  let touchStartedInWishes = false;
+  let touchStartedInPagination = false;
 
   window.addEventListener(
     "touchstart",
@@ -232,10 +230,9 @@ function initNavigationControls() {
       if (isModalOpen()) return;
       if (event.touches.length !== 1) return;
       touchStartY = event.touches[0].clientY;
-      touchStartedInWishes =
-        currentSlideIndex === 3 &&
-        wishesScrollArea &&
-        wishesScrollArea.contains(event.target);
+      touchStartedInPagination = Boolean(
+        paginationEl && paginationEl.contains(event.target)
+      );
     },
     { passive: true }
   );
@@ -243,21 +240,11 @@ function initNavigationControls() {
   window.addEventListener(
     "touchend",
     (event) => {
-      if (isModalOpen()) return;
+      if (isModalOpen() || touchStartedInPagination) return;
       if (event.changedTouches.length !== 1) return;
 
       const deltaY = touchStartY - event.changedTouches[0].clientY;
       if (Math.abs(deltaY) < TOUCH_THRESHOLD_PX) return;
-
-      if (touchStartedInWishes && wishesScrollArea) {
-        const atTop = wishesScrollArea.scrollTop <= 0;
-        const canScrollInside =
-          wishesScrollArea.scrollHeight > wishesScrollArea.clientHeight + 2;
-        if (canScrollInside) {
-          if (deltaY > 0) return;
-          if (deltaY < 0 && !atTop) return;
-        }
-      }
 
       if (deltaY > 0) {
         goToSlide(currentSlideIndex + 1);
@@ -489,14 +476,16 @@ function initModalAndForm() {
         throw new Error(result.message || "Không thể ghi nhận dữ liệu.");
       }
 
-      // Nếu khách có nhập lời chúc, thêm ngay lên đầu và mở khóa Slide 4
+      // Nếu khách có nhập lời chúc, thêm ngay lên đầu, nhảy về Trang 1 và mở khóa Slide 4
       if (payload.loiChuc) {
-        unlockWishesSlide();
-        prependWishCard({
+        allWishes.unshift({
           tenThanh: payload.tenThanh,
           hoTen: payload.hoTen,
           loiChuc: payload.loiChuc,
         });
+        currentWishesPage = 1;
+        unlockWishesSlide();
+        renderWishesPage({ animate: false, highlightFirst: true });
       }
 
       form.hidden = true;
@@ -513,14 +502,65 @@ function initModalAndForm() {
 }
 
 /**
+ * Khởi tạo thanh điều hướng phân trang Slide 4 (‹ Trước | 1 / N | Sau ›)
+ */
+function initWishesPagination() {
+  const prevBtn = document.getElementById("wishesPrevBtn");
+  const nextBtn = document.getElementById("wishesNextBtn");
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (currentWishesPage > 1) {
+        currentWishesPage -= 1;
+        renderWishesPage({ animate: true });
+      }
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const totalPages = getTotalWishesPages();
+      if (currentWishesPage < totalPages) {
+        currentWishesPage += 1;
+        renderWishesPage({ animate: true });
+      }
+    });
+  }
+
+  // Tự động đổi 6 lời chúc/trang (Desktop) ↔ 3 lời chúc/trang (Mobile) khi resize
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const nextPerPage = getWishesPerPage();
+      if (nextPerPage !== lastWishesPerPage) {
+        lastWishesPerPage = nextPerPage;
+        if (allWishes.length > 0) {
+          const totalPages = getTotalWishesPages();
+          if (currentWishesPage > totalPages) {
+            currentWishesPage = totalPages;
+          }
+          renderWishesPage({ animate: false });
+        }
+      }
+    }, 120);
+  });
+}
+
+function getTotalWishesPages() {
+  const perPage = getWishesPerPage();
+  return Math.max(1, Math.ceil(allWishes.length / perPage));
+}
+
+/**
  * Tải danh sách lời chúc công khai từ Google Apps Script (GET).
  * Nếu danh sách rỗng hoặc lỗi, ẩn hoàn toàn Slide 4.
  */
 async function loadWishes() {
-  const gridEl = document.getElementById("wishesGrid");
-  if (!gridEl) return;
-
   if (!hasValidScriptUrl()) {
+    allWishes = [];
     lockWishesSlide();
     return;
   }
@@ -541,36 +581,82 @@ async function loadWishes() {
       ? data.wishes
       : [];
 
-    const filtered = wishes.filter(
+    allWishes = wishes.filter(
       (item) => item && typeof item.loiChuc === "string" && item.loiChuc.trim() !== ""
     );
 
-    if (filtered.length === 0) {
+    if (allWishes.length === 0) {
       lockWishesSlide();
       return;
     }
 
-    gridEl.innerHTML = "";
-    const fragment = document.createDocumentFragment();
-    filtered.forEach((wish) => {
-      fragment.appendChild(createWishCardElement(wish, false));
-    });
-    gridEl.appendChild(fragment);
+    currentWishesPage = 1;
     unlockWishesSlide();
+    renderWishesPage({ animate: false });
   } catch (error) {
+    allWishes = [];
     lockWishesSlide();
   }
 }
 
 /**
- * Thêm ngay 1 thẻ lời chúc mới lên đầu danh sách
+ * Hiển thị các thẻ lời chúc của trang hiện tại (an toàn XSS bằng textContent)
  */
-function prependWishCard(wish) {
+function renderWishesPage({ animate = false, highlightFirst = false } = {}) {
   const gridEl = document.getElementById("wishesGrid");
+  const paginationEl = document.getElementById("wishesPagination");
+  const indicatorEl = document.getElementById("wishesPageIndicator");
+  const prevBtn = document.getElementById("wishesPrevBtn");
+  const nextBtn = document.getElementById("wishesNextBtn");
   if (!gridEl) return;
 
-  const card = createWishCardElement(wish, true);
-  gridEl.prepend(card);
+  const perPage = getWishesPerPage();
+  const totalPages = getTotalWishesPages();
+  currentWishesPage = Math.max(1, Math.min(currentWishesPage, totalPages));
+
+  const start = (currentWishesPage - 1) * perPage;
+  const pageItems = allWishes.slice(start, start + perPage);
+
+  const updateDom = () => {
+    const fragment = document.createDocumentFragment();
+    pageItems.forEach((wish, idx) => {
+      const isNew = highlightFirst && currentWishesPage === 1 && idx === 0;
+      fragment.appendChild(createWishCardElement(wish, isNew));
+    });
+    gridEl.replaceChildren(fragment);
+
+    if (paginationEl) {
+      paginationEl.hidden = allWishes.length <= perPage;
+    }
+    if (indicatorEl) {
+      indicatorEl.textContent = `${currentWishesPage} / ${totalPages}`;
+    }
+    if (prevBtn) {
+      prevBtn.disabled = currentWishesPage <= 1;
+    }
+    if (nextBtn) {
+      nextBtn.disabled = currentWishesPage >= totalPages;
+    }
+  };
+
+  if (pageFadeTimer) {
+    clearTimeout(pageFadeTimer);
+    pageFadeTimer = null;
+  }
+
+  if (animate) {
+    gridEl.classList.add("is-fading");
+    pageFadeTimer = setTimeout(() => {
+      updateDom();
+      requestAnimationFrame(() => {
+        gridEl.classList.remove("is-fading");
+      });
+      pageFadeTimer = null;
+    }, 180);
+  } else {
+    gridEl.classList.remove("is-fading");
+    updateDom();
+  }
 }
 
 /**
