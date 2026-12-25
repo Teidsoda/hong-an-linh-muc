@@ -1212,8 +1212,8 @@ img {
    RESPONSIVE — TABLET & MOBILE
    ========================================================== */
 
-/* Slide 4 trên Mobile & Tablet (<= 1024px): căn đúng khuôn mặt Chúa Chiên Lành */
-@media (max-width: 1024px) {
+/* Slide 4 trên Mobile & Tablet (<= 1024px hoặc portrait <= 1200px): căn đúng khuôn mặt Chúa Chiên Lành */
+@media (max-width: 1024px), (orientation: portrait) and (max-width: 1200px) {
   .slide4-bg-wrap {
     width: 100%;
     height: 100%;
@@ -1258,8 +1258,8 @@ img {
   }
 }
 
-/* Tablet / iPad Mini (641px – 1024px): Khu vực 1 (Slides 1, 2, 3) */
-@media (min-width: 641px) and (max-width: 1024px) {
+/* Tablet / iPad Mini / iPad Pro dọc: Khu vực 1 (Slides 1, 2, 3) */
+@media (min-width: 641px) and (max-width: 1024px), (orientation: portrait) and (min-width: 641px) and (max-width: 1200px) {
   .hero-bg {
     background-position: 22% top;
     background-size: cover;

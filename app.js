@@ -32,9 +32,11 @@ let lastWishesPerPage = getWishesPerPage();
 let pageFadeTimer = null;
 
 function getWishesPerPage() {
-  if (window.innerWidth > 1024) return 6;  // Desktop: 3 cột × 2 hàng
-  if (window.innerWidth > 768) return 4;   // Tablet: 2 cột × 2 hàng
-  return 3;                                // Mobile: 1 cột dọc
+  if (window.innerWidth <= 768) return 3;  // Mobile: 1 cột dọc
+  const isPortraitTablet =
+    window.innerHeight > window.innerWidth && window.innerWidth <= 1200;
+  if (window.innerWidth <= 1024 || isPortraitTablet) return 4; // Tablet & iPad Pro dọc: 2×2
+  return 6;                                // Desktop ngang: 3 cột × 2 hàng
 }
 
 document.addEventListener("DOMContentLoaded", () => {
