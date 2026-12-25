@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initPriestPhotoPlaceholder();
   initNavigationControls();
   initWishesPagination();
+  initWishDetailModal();
   initModalAndForm();
   applySlideState(0);
   loadWishes();
@@ -173,8 +174,9 @@ function goToSlide(index, skipLock = false) {
  * Kiểm tra Popup Modal có đang mở hay không
  */
 function isModalOpen() {
-  const modal = document.getElementById("rsvpModal");
-  return modal && !modal.hidden;
+  const rsvpModal = document.getElementById("rsvpModal");
+  const wishModal = document.getElementById("wishDetailModal");
+  return (rsvpModal && !rsvpModal.hidden) || (wishModal && !wishModal.hidden);
 }
 
 /**
@@ -334,10 +336,20 @@ function initModalAndForm() {
   const giaoXuInput = document.getElementById("giaoXu");
   const soLuongInput = document.getElementById("soLuong");
   const loiChucInput = document.getElementById("loiChuc");
+  const loiChucCounter = document.getElementById("loiChucCounter");
   const pillThanhLe = document.getElementById("pillThanhLe");
   const pillTiecMung = document.getElementById("pillTiecMung");
 
   if (!modal || !openBtn || !form) return;
+
+  const updateCharCounter = () => {
+    if (!loiChucCounter || !loiChucInput) return;
+    loiChucCounter.textContent = `${loiChucInput.value.length} / 500`;
+  };
+
+  if (loiChucInput) {
+    loiChucInput.addEventListener("input", updateCharCounter);
+  }
 
   const attendanceState = {
     thanhLe: false,
@@ -369,6 +381,7 @@ function initModalAndForm() {
   const resetFormState = () => {
     form.reset();
     soLuongInput.value = "1";
+    updateCharCounter();
     attendanceState.thanhLe = false;
     attendanceState.tiecMung = false;
     setPillState(pillThanhLe, false);
@@ -531,7 +544,7 @@ function initWishesPagination() {
     });
   }
 
-  // Tự động đổi 6 lời chúc/trang (Desktop) ↔ 3 lời chúc/trang (Mobile) khi resize
+  // Tự động đổi 12 / 6 / 3 lời chúc/trang và kiểm tra lại thẻ bị cắt chữ khi resize
   let resizeTimer = null;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -546,8 +559,92 @@ function initWishesPagination() {
           }
           renderWishesPage({ animate: false });
         }
+      } else if (allWishes.length > 0) {
+        refreshExpandableWishes();
       }
     }, 120);
+  });
+}
+
+let lastWishTriggerEl = null;
+
+/**
+ * Khởi tạo Popup đọc trọn vẹn lời chúc dài (#wishDetailModal)
+ */
+function initWishDetailModal() {
+  const modal = document.getElementById("wishDetailModal");
+  const closeBtn = document.getElementById("closeWishDetailBtn");
+  if (!modal || !closeBtn) return;
+
+  const closeWishDetail = () => {
+    modal.hidden = true;
+    if (lastWishTriggerEl && typeof lastWishTriggerEl.focus === "function") {
+      lastWishTriggerEl.focus();
+      lastWishTriggerEl = null;
+    }
+  };
+
+  closeBtn.addEventListener("click", closeWishDetail);
+
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) {
+      closeWishDetail();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) {
+      closeWishDetail();
+    }
+  });
+}
+
+/**
+ * Mở Popup đọc trọn vẹn lời chúc (render an toàn 100% bằng textContent)
+ */
+function openWishDetail(wish, triggerEl) {
+  const modal = document.getElementById("wishDetailModal");
+  const messageEl = document.getElementById("wishDetailMessage");
+  const authorEl = document.getElementById("wishDetailAuthor");
+  const closeBtn = document.getElementById("closeWishDetailBtn");
+  if (!modal || !messageEl || !authorEl) return;
+
+  lastWishTriggerEl = triggerEl || document.activeElement;
+
+  const tenThanh = typeof wish.tenThanh === "string" ? wish.tenThanh.trim() : "";
+  const hoTen = typeof wish.hoTen === "string" ? wish.hoTen.trim() : "";
+
+  messageEl.textContent = `“${String(wish.loiChuc).trim()}”`;
+  authorEl.textContent = tenThanh ? `${tenThanh} ${hoTen}` : hoTen;
+
+  const bodyEl = modal.querySelector(".wish-detail-body");
+  if (bodyEl) bodyEl.scrollTop = 0;
+
+  modal.hidden = false;
+  if (closeBtn) {
+    setTimeout(() => closeBtn.focus(), 30);
+  }
+}
+
+/**
+ * Kiểm tra thẻ nào bị cắt chữ (> 3 dòng) để chỉ bật bấm xem thêm trên thẻ đó
+ */
+function refreshExpandableWishes() {
+  const cards = document.querySelectorAll("#wishesGrid .wish-card");
+  cards.forEach((card) => {
+    const messageEl = card.querySelector(".wish-message");
+    if (!messageEl) return;
+
+    const isTruncated = messageEl.scrollHeight > messageEl.clientHeight + 1;
+    card.classList.toggle("is-expandable", isTruncated);
+
+    if (isTruncated) {
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+    } else {
+      card.removeAttribute("role");
+      card.removeAttribute("tabindex");
+    }
   });
 }
 
@@ -639,6 +736,11 @@ function renderWishesPage({ animate = false, highlightFirst = false } = {}) {
     if (nextBtn) {
       nextBtn.disabled = currentWishesPage >= totalPages;
     }
+
+    // Đo sau khi layout hoàn tất để phát hiện chính xác thẻ bị cắt chữ (> 3 dòng)
+    requestAnimationFrame(() => {
+      refreshExpandableWishes();
+    });
   };
 
   if (pageFadeTimer) {
@@ -672,14 +774,39 @@ function createWishCardElement(wish, isNew) {
   messageEl.className = "wish-message";
   messageEl.textContent = `“${String(wish.loiChuc).trim()}”`;
 
+  const footerEl = document.createElement("div");
+  footerEl.className = "wish-card-footer";
+
+  const expandHintEl = document.createElement("span");
+  expandHintEl.className = "wish-expand-hint";
+  expandHintEl.textContent = "Xem thêm";
+  expandHintEl.setAttribute("aria-hidden", "true");
+
   const authorEl = document.createElement("p");
   authorEl.className = "wish-author";
   const tenThanh = typeof wish.tenThanh === "string" ? wish.tenThanh.trim() : "";
   const hoTen = typeof wish.hoTen === "string" ? wish.hoTen.trim() : "";
   authorEl.textContent = tenThanh ? `${tenThanh} ${hoTen}` : hoTen;
 
+  footerEl.appendChild(expandHintEl);
+  footerEl.appendChild(authorEl);
+
   article.appendChild(messageEl);
-  article.appendChild(authorEl);
+  article.appendChild(footerEl);
+
+  article.addEventListener("click", () => {
+    if (article.classList.contains("is-expandable")) {
+      openWishDetail(wish, article);
+    }
+  });
+
+  article.addEventListener("keydown", (event) => {
+    if (!article.classList.contains("is-expandable")) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openWishDetail(wish, article);
+    }
+  });
 
   return article;
 }

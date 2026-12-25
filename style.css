@@ -716,17 +716,113 @@ img {
   white-space: pre-line;
   word-wrap: break-word;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.wish-author {
-  margin: 0;
+.wish-card-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 10px;
   padding-top: 8px;
   border-top: 1px solid rgba(201, 150, 43, 0.24);
+}
+
+.wish-expand-hint {
+  display: none;
+  margin-right: auto;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.wish-card.is-expandable {
+  cursor: pointer;
+}
+
+.wish-card.is-expandable .wish-expand-hint {
+  display: inline;
+}
+
+.wish-card.is-expandable:hover {
+  border-color: rgba(201, 150, 43, 0.78);
+  border-top-color: var(--primary);
+}
+
+.wish-card.is-expandable:hover .wish-expand-hint {
+  color: var(--primary);
+}
+
+.wish-card.is-expandable:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.wish-author {
+  margin: 0;
   font-family: var(--font-body);
   font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-align: right;
+}
+
+/* Bộ đếm ký tự ô Lời chúc */
+.char-counter {
+  align-self: flex-end;
+  margin-top: -2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+/* Popup đọc trọn vẹn lời chúc dài */
+.wish-detail-dialog {
+  max-width: 520px;
+  padding: 40px 32px 26px;
+}
+
+.wish-detail-body {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-bottom: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 150, 43, 0.55) transparent;
+}
+
+.wish-detail-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.wish-detail-body::-webkit-scrollbar-thumb {
+  background: rgba(201, 150, 43, 0.5);
+  border-radius: 999px;
+}
+
+.wish-detail-message {
+  margin: 0;
+  font-family: var(--font-quote);
+  font-style: italic;
+  font-size: 1.28rem;
+  font-weight: 500;
+  line-height: 1.72;
+  color: var(--text-body);
+  white-space: pre-line;
+  word-wrap: break-word;
+}
+
+.wish-detail-author {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(201, 150, 43, 0.36);
+  font-family: var(--font-body);
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--primary);
   text-align: right;

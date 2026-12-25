@@ -261,7 +261,9 @@
             name="loiChuc"
             class="form-input form-textarea"
             rows="4"
+            maxlength="500"
           ></textarea>
+          <span class="char-counter" id="loiChucCounter" aria-live="polite">0 / 500</span>
         </div>
 
         <div id="formFeedback" class="form-feedback" aria-live="polite" hidden></div>
@@ -281,6 +283,17 @@
         <p class="success-text">Đăng ký tham dự của quý vị đã được ghi nhận.</p>
         <button type="button" class="btn-submit" id="successCloseBtn">Đóng</button>
       </div>
+    </div>
+  </div>
+
+  <!-- POPUP ĐỌC TRỌN VẸN LỜI CHÚC DÀI -->
+  <div class="modal-backdrop" id="wishDetailModal" role="dialog" aria-modal="true" aria-labelledby="wishDetailAuthor" hidden>
+    <div class="modal-dialog wish-detail-dialog">
+      <button type="button" class="modal-close" id="closeWishDetailBtn" aria-label="Đóng">&times;</button>
+      <div class="wish-detail-body">
+        <p class="wish-detail-message" id="wishDetailMessage"></p>
+      </div>
+      <p class="wish-detail-author" id="wishDetailAuthor"></p>
     </div>
   </div>
 
